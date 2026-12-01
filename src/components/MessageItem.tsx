@@ -1,7 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { createPortal } from "react-dom";
-import { Bookmark, Copy, Download, Forward, MessageSquare, MoreHorizontal, Pencil, Pin, Smile, Trash2, Settings2, Loader2 } from "lucide-react";
+import { AppWindow, BookOpen, Bookmark, ChevronsDownUp, ChevronsUpDown, Code2, Copy, Download, Forward, MessageSquare, MoreHorizontal, Pencil, Pin, Smile, Trash2, Settings2, Loader2 } from "lucide-react";
 import { openExternal } from "../lib/external";
 import type { Post } from "../api/types";
 import { chat } from "../api/client";
@@ -15,6 +15,7 @@ import { Avatar } from "./Avatar";
 import { IconButton } from "./IconButton";
 import { EmojiPicker } from "./EmojiPicker";
 import { downloadPost } from "./ImageViewer";
+import { isMarkdownName, MarkdownDoc, MAX_DOC_BYTES, useMarkdownViewer } from "./MarkdownViewer";
 import { useImageViewer } from "../store/imageViewer";
 import { VoteCard } from "./VoteCard";
 import { ThreadReplies } from "./ThreadReplies";
@@ -62,6 +63,10 @@ function SnippetAttachment({ post }: { post: Post }) {
   const fp = post.file_props!;
   const [full, setFull] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // Markdown over the viewer's 5MB cap behaves like any other snippet (source only).
+  const isMd = isMarkdownName(fp.name) && (fp.size ?? 0) <= MAX_DOC_BYTES;
+  // Markdown opened with 전체 보기 reads as a document by default; 원문 switches back to the highlighted source.
+  const [asSource, setAsSource] = useState(false);
   const lang = langFromFilename(fp.name);
   const code = expanded && full !== null ? full : (fp.snippet_preview ?? "");
   const expand = async () => {
@@ -70,18 +75,26 @@ function SnippetAttachment({ post }: { post: Post }) {
   };
   return (
     <div className="msg-body max-w-[720px]">
-      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-[var(--border)] bg-[var(--bg-muted)] px-3 py-1.5 text-[12px]">
+      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-[var(--border)] bg-[var(--bg-muted)] pl-3 pr-1 py-0.5 text-[12px]">
         <span className="font-medium truncate">{fp.name}</span>
-        <span className="text-[var(--fg-muted)] flex items-center gap-2">
-          {formatBytes(fp.size)}
-          <button className="hover:text-[var(--fg)]" onClick={() => void expand()}>{expanded ? "접기" : "전체 보기"}</button>
-          <button className="hover:text-[var(--fg)]" onClick={() => void downloadPost(post)}>다운로드</button>
+        <span className="text-[var(--fg-muted)] flex items-center gap-0.5">
+          <span className="mr-1.5">{formatBytes(fp.size)}</span>
+          {isMd && expanded && full !== null && <IconButton size="sm" label={asSource ? "문서로 보기" : "원문 보기"} active={asSource} onClick={() => setAsSource((v) => !v)}><Code2 /></IconButton>}
+          {isMd && <IconButton size="sm" label="새 창에서 문서로 보기" onClick={() => useMarkdownViewer.getState().open(post)}><AppWindow /></IconButton>}
+          <IconButton size="sm" label={expanded ? "접기" : "전체 보기"} onClick={() => void expand()}>{expanded ? <ChevronsDownUp /> : <ChevronsUpDown />}</IconButton>
+          <IconButton size="sm" label="다운로드" onClick={() => void downloadPost(post)}><Download /></IconButton>
         </span>
       </div>
-      <pre className="code-block !mt-0 !rounded-t-none" data-lang={lang ?? ""}>
-        <button className="copy-btn" data-copy type="button">복사</button>
-        <code dangerouslySetInnerHTML={{ __html: highlight(code, lang) }} />
-      </pre>
+      {isMd && expanded && full !== null && !asSource ? (
+        <div className="rounded-b-lg border border-[var(--border)] px-5 py-4 max-h-[70vh] overflow-y-auto">
+          <MarkdownDoc text={full} />
+        </div>
+      ) : (
+        <pre className="code-block !mt-0 !rounded-t-none" data-lang={lang ?? ""}>
+          <button className="copy-btn" data-copy type="button">복사</button>
+          <code dangerouslySetInnerHTML={{ __html: highlight(code, lang) }} />
+        </pre>
+      )}
     </div>
   );
 }
@@ -95,6 +108,7 @@ function FileAttachment({ post }: { post: Post }) {
         <div className="truncate font-medium text-[13px]">{fp.name}</div>
         <div className="text-[12px] text-[var(--fg-muted)]">{fp.type?.toUpperCase()} · {formatBytes(fp.size)}</div>
       </div>
+      {isMarkdownName(fp.name) && <IconButton size="sm" label="문서로 보기" onClick={() => useMarkdownViewer.getState().open(post)}><BookOpen /></IconButton>}
       <IconButton size="sm" label="다운로드" onClick={() => void downloadPost(post)}><Download /></IconButton>
     </div>
   );

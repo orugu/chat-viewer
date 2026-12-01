@@ -32,6 +32,7 @@ import { ArchiveViewer } from "./ArchiveViewer";
 import { ChannelTabs } from "../components/ChannelTabs";
 import { UserCardHost } from "../components/UserCard";
 import { ImageViewerHost } from "../components/ImageViewer";
+import { MarkdownViewerHost } from "../components/MarkdownViewer";
 import { WhatsNew } from "../components/WhatsNew";
 import { About } from "./About";
 import { listen, emit } from "@tauri-apps/api/event";
@@ -275,6 +276,7 @@ export function Main() {
           <SearchPalette />
           <UserCardHost />
           <ImageViewerHost />
+          <MarkdownViewerHost />
       {!isPopout && <WhatsNew />}
         </div>
       </div>
@@ -294,6 +296,7 @@ export function Main() {
       <SearchPalette />
       <UserCardHost />
       <ImageViewerHost />
+      <MarkdownViewerHost />
       {!isPopout && <WhatsNew />}
       </div>
     </div>

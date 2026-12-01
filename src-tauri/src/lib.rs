@@ -160,6 +160,12 @@ async fn upload_avatar(state: State<'_, AppState>, file_name: String, bytes: Vec
 }
 
 #[tauri::command]
+async fn read_file_text(state: State<'_, AppState>, post_id: i64) -> Result<String> {
+    let sess = state.session().await?;
+    upload::read_text(&state.http, &sess, post_id).await
+}
+
+#[tauri::command]
 async fn download_file(app: AppHandle, state: State<'_, AppState>, post_id: i64, save_path: String) -> Result<String> {
     let sess = state.session().await?;
     upload::download(&app, &state.http, &sess, post_id, &save_path).await
@@ -297,6 +303,7 @@ pub fn run() {
             upload_post,
             upload_avatar,
             download_file,
+            read_file_text,
             index_upsert,
             index_delete,
             index_search,

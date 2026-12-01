@@ -194,3 +194,29 @@ aside ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--acc
 /* Scroll areas that must not reserve a scrollbar gutter (collapsed sidebar rail). */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Markdown viewer: document typography on top of .msg-body (links, code blocks, quotes). */
+.md-doc { font-size: 14px; line-height: 1.7; word-break: break-word; }
+.md-doc > :first-child { margin-top: 0; }
+.md-doc h1, .md-doc h2, .md-doc h3, .md-doc h4, .md-doc h5, .md-doc h6 { font-weight: 700; line-height: 1.3; margin: 1.4em 0 .5em; }
+.md-doc h1 { font-size: 1.75em; padding-bottom: .3em; border-bottom: 1px solid var(--border); }
+.md-doc h2 { font-size: 1.4em; padding-bottom: .25em; border-bottom: 1px solid var(--border); }
+.md-doc h3 { font-size: 1.18em; }
+.md-doc h4, .md-doc h5, .md-doc h6 { font-size: 1em; }
+.md-doc p { margin: .6em 0; }
+.md-doc ul, .md-doc ol { margin: .5em 0; padding-left: 1.6em; }
+.md-doc ul { list-style: disc; }
+.md-doc ol { list-style: decimal; }
+.md-doc li { margin: .2em 0; }
+.md-doc li > input[type="checkbox"] { margin-right: .4em; vertical-align: -1px; }
+.md-doc blockquote { margin: .8em 0; padding: .2em 0 .2em 1em; }
+.md-doc hr { border: 0; border-top: 1px solid var(--border); margin: 1.5em 0; }
+.md-doc table { border-collapse: collapse; margin: .8em 0; display: block; overflow-x: auto; max-width: 100%; }
+.md-doc th, .md-doc td { border: 1px solid var(--border); padding: 5px 10px; text-align: left; vertical-align: top; }
+.md-doc th { background: var(--bg-muted); font-weight: 600; }
+.md-doc img { max-width: 100%; border-radius: 6px; }
+.md-doc pre.code-block { margin: .8em 0; }
+.md-doc .md-mermaid { margin: 1em 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; overflow-x: auto; text-align: center; }
+.md-doc .md-mermaid.md-mermaid-ok { background: transparent; }
+.md-doc .md-mermaid svg { max-width: 100%; height: auto; }
+.md-doc .md-mermaid-error { margin-bottom: 6px; font-size: 12px; color: #ef4444; text-align: left; }

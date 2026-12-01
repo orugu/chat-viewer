@@ -15,10 +15,18 @@ const POST_ERRORS: Record<number, string> = {
   417: "빈 파일은 보낼 수 없습니다",
 };
 
+/**
+ * DSM common WebAPI codes for "network unstable or system busy" (109–111, 117, 118). They come from the NAS itself, not
+ * from Chat, and usually go away on the next try; the post may or may not have been created.
+ */
+const TRANSIENT_CODES = new Set([109, 110, 111, 117, 118]);
+export const isTransientApiError = (e: unknown) => isAppError(e) && e.kind === "api" && e.code != null && TRANSIENT_CODES.has(e.code);
+
 /** Short Korean description of a send failure for the UI. */
 export function describeSendError(e: unknown): string {
   if (isAppError(e)) {
     if (e.kind === "api" && e.code != null && POST_ERRORS[e.code]) return POST_ERRORS[e.code];
+    if (isTransientApiError(e)) return `서버가 잠시 응답하지 않습니다 (코드 ${e.code}). 재전송해 주세요`;
     if (e.kind === "http") return "서버에 연결할 수 없습니다";
     if (e.kind === "not_logged_in") return "로그인이 필요합니다";
     if (e.kind === "api") return `서버 오류 (코드 ${e.code})`;
@@ -156,6 +164,8 @@ export const files = {
   upload: (req: UploadRequest) => invoke<Post>("upload_post", { req }),
   /** Downloads a post's file to `savePath`; returns the final path. */
   download: (postId: number, savePath: string) => invoke<string>("download_file", { postId, savePath }),
+  /** A posted file as text (≤5MB), for the Markdown viewer. */
+  readText: (postId: number) => invoke<string>("read_file_text", { postId }),
 };
 
 export const mediaUrl = (api: string, method: string, version: number, params: Record<string, unknown>) =>

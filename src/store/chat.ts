@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { chat, describeSendError } from "../api/client";
+import { chat, describeSendError, isTransientApiError } from "../api/client";
 import type { Channel, Post, Reaction, User } from "../api/types";
 import { useSession } from "./session";
 import { localIndex } from "./index";
@@ -115,10 +115,39 @@ function patchReply(threadId: number, postId: number, patch: Partial<Post>) {
   });
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * `chat.createPost` that rides out the NAS's transient "busy" errors (DSM 117 and friends). Such a failure may still
+ * have created the post, so before each retry the newest posts are checked for this message from me; it is resent
+ * only when it is not there. Other errors are thrown as they are.
+ */
+async function createPostResilient(channelId: number, message: string, threadId?: number): Promise<Post> {
+  const me = useSession.getState().info?.user_id ?? 0;
+  const startedAt = useSession.getState().serverNow() - 5000;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) {
+      await sleep(1500 * attempt);
+      const recent = await chat.listPosts(channelId, { prevCount: 20, threadId }).catch(() => null);
+      if (recent === null) continue; // could not check: do not risk a duplicate, try the check again next round
+      const landed = recent.find((p) => p.creator_id === me && p.message === message && p.create_at >= startedAt && (threadId ? p.thread_id === threadId : true));
+      if (landed) return landed;
+    }
+    try {
+      return await chat.createPost(channelId, message, threadId);
+    } catch (e) {
+      if (!isTransientApiError(e)) throw e;
+      lastError = e;
+    }
+  }
+  throw lastError;
+}
+
 /** Sends an optimistic channel message; on failure the placeholder stays with 재전송/취소. */
 async function deliver(channelId: number, tempId: number, message: string) {
   try {
-    const created = await chat.createPost(channelId, message);
+    const created = await createPostResilient(channelId, message);
     void localIndex.upsert([{ ...created, channel_id: channelId }]);
     useChat.setState((s) => {
       const c = s.posts[channelId];
@@ -135,7 +164,7 @@ async function deliver(channelId: number, tempId: number, message: string) {
 /** Sends an optimistic thread reply; same failure handling as `deliver`. */
 async function deliverReply(channelId: number, threadId: number, tempId: number, message: string) {
   try {
-    const created = await chat.createPost(channelId, message, threadId);
+    const created = await createPostResilient(channelId, message, threadId);
     useChat.setState((s) => {
       const t = s.threads[threadId];
       if (!t) return {};

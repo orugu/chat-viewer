@@ -144,3 +144,26 @@ pub async fn download(app: &AppHandle, http: &reqwest::Client, session: &Session
     file.flush().await.map_err(|e| AppError::Other(e.to_string()))?;
     Ok(save_path.to_string())
 }
+
+/// Largest text file the in-app viewer reads (Markdown); bigger files are only offered for download.
+const MAX_TEXT_BYTES: usize = 5 * 1024 * 1024;
+
+/// A posted file's contents as text (UTF-8, invalid bytes replaced), for the in-app Markdown viewer.
+pub async fn read_text(http: &reqwest::Client, session: &Session, post_id: i64) -> Result<String> {
+    let mut params = Map::new();
+    params.insert("post_id".into(), Value::from(post_id));
+    let url = api::media_url(session, "SYNO.Chat.Post.File", "get", 2, &params);
+    let resp = http.get(url).send().await?;
+    if !resp.status().is_success() {
+        return Err(AppError::Http(format!("file read failed: {}", resp.status())));
+    }
+    let mut buf: Vec<u8> = Vec::new();
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        buf.extend_from_slice(&chunk?);
+        if buf.len() > MAX_TEXT_BYTES {
+            return Err(AppError::Other("파일이 너무 커서(5MB 초과) 미리 볼 수 없습니다".into()));
+        }
+    }
+    Ok(String::from_utf8_lossy(&buf).into_owned())
+}

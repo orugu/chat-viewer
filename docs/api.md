@@ -180,3 +180,4 @@ is_star, is_sticky, last_pin_at`
 - `SYNO.Chat.Post get_read_status v6 {post_id}` → `{read_users, unread_users}` (사용자 레코드 배열; 클라이언트는 `user_id`로 정규화). 공식 클라이언트는 **내 글**이고 `Session.getSetting().allow_read_status`일 때만 "읽은 사람/읽지 않은 사람" 메뉴를 보여 준다.
 - 설정값은 `SYNO.Chat.Admin.Setting get v3`(일반 사용자도 호출 가능, 공식 클라이언트가 초기화 때 호출) 응답의 `allow_read_status`. 같은 응답에 `allow_encryption`, `allow_edit_message`, `allow_drive_upload` 등 서버 전역 스위치가 함께 온다. 소켓 `setting.update`가 오면 다시 읽는다. **이 NAS는 현재 `allow_read_status: false`** → 관리자가 Synology Chat 설정에서 읽음 상태 표시를 켜야 기능이 동작한다.
 - 다른 사람의 읽음을 알리는 소켓 push는 없다(`channel.view`는 내 다른 기기 동기화용). 그래서 활성 채널의 내 최신 글(최대 30개 후보, 틱당 8개, 동시 4개)을 10초마다 조회한다. 읽음은 멤버별 `last_view_at ≥ create_at`로 결정되므로 단조: 최신 내 글이 모두 읽혔으면 더 오래된 글은 호출 없이 읽음 처리. 연속 3회 실패하면 세션 동안 폴링 중단.
+- 첨부 텍스트 읽기(Markdown 뷰어): Rust `read_file_text {post_id}` → `Post.File get v2`를 받아 UTF-8 문자열로(최대 5MB). 스니펫으로 올라온 .md는 `Post.Snippet get v1`로 읽는다.
