@@ -18,7 +18,7 @@ def add(key, pattern):
     if not files: return
     f = files[-1]; sig = f + ".sig"
     if not os.path.exists(sig): print(f"skip {key}: no .sig next to {f} (build with TAURI_SIGNING_PRIVATE_KEY)"); return
-    name = os.path.basename(f)
+    name = os.path.basename(f).replace(" ", ".")  # GitHub Releases stores "Chat Viewer" as "Chat.Viewer"
     shutil.copy2(f, os.path.join(out, name)); shutil.copy2(sig, os.path.join(out, name + ".sig"))
     plat[key] = {"signature": open(sig).read().strip(), "url": f"{base.rstrip('/')}/{name}"}
     print(f"{key}: {name}")
