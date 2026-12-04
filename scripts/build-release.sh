@@ -11,7 +11,13 @@ NOTES=$(awk -v v="$VERSION" '/^## /{f=($2==v);next} f&&/^- /' CHANGELOG.md)
 [ -n "$NOTES" ] || { echo "CHANGELOG.md 에 $VERSION 항목이 없습니다" >&2; exit 1; }
 
 pnpm install --frozen-lockfile
-pnpm tauri build
+# DMG 만들기는 임시 디스크 이미지를 분리하지 못해("리소스 사용 중") 가끔 실패한다. 남은 이미지를 정리하고 한 번 더 시도한다.
+detach_leftover() {
+  hdiutil info | awk -v root="$PWD/src-tauri/target" '/^image-path/{f=index($0,root)>0} f&&/^\/dev\/disk[0-9]+[ \t]/{print $1; f=0}' | while read -r disk; do hdiutil detach -force "$disk" || true; done
+  rm -f src-tauri/target/release/bundle/macos/rw.*.dmg
+}
+detach_leftover
+pnpm tauri build || { sleep 5; detach_leftover; pnpm tauri build; }
 pnpm tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc
 
 rm -rf release
