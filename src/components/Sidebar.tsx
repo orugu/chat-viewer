@@ -673,12 +673,12 @@ export function Sidebar() {
             <BellOff className="w-4 h-4" />
             {menuChannel.preferences?.notification_mute ? "알림 켜기" : "알림 끄기"}
           </button>
+          <button className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[var(--hover)]" onClick={() => { setMenu(null); togglePinnedTop(menuChannel.channel_id); }}>
+            {prefs.pinnedTop.includes(menuChannel.channel_id) ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
+            {prefs.pinnedTop.includes(menuChannel.channel_id) ? "맨 위 고정 해제" : "맨 위에 고정"}
+          </button>
           {menuChannel.type !== "synobot" && (
             <>
-              <button className="w-full flex items-center gap-2 px-3 py-1.5 hover:bg-[var(--hover)]" onClick={() => { setMenu(null); togglePinnedTop(menuChannel.channel_id); }}>
-                {prefs.pinnedTop.includes(menuChannel.channel_id) ? <PinOff className="w-4 h-4" /> : <Pin className="w-4 h-4" />}
-                {prefs.pinnedTop.includes(menuChannel.channel_id) ? "맨 위 고정 해제" : "맨 위에 고정"}
-              </button>
               <div className="my-1 h-px bg-[var(--border)]" />
               <div className="px-3 py-1 text-[11px] text-[var(--fg-muted)]">그룹</div>
               {prefs.groups.map((g) => {

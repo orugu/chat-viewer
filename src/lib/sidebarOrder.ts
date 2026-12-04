@@ -56,10 +56,10 @@ export function groupOf(ch: Channel, prefs: SidebarPrefs): ChannelGroup | undefi
 }
 
 export function baseSectionOf(ch: Channel): BaseSectionKey {
-  if (ch.type === "synobot") return "dms";
   if (ch.is_star) return "starred";
   if (ch.type === "public" || ch.type === "private") return "channels";
-  if (ch.type === "anonymous") return "dms";
+  // 내 공간 (synobot) is a bot to the server but is listed with the direct messages.
+  if (ch.type === "anonymous" || ch.type === "synobot") return "dms";
   return "bots";
 }
 
@@ -95,7 +95,7 @@ export function isUnavailableDm(ch: Channel, users: Record<number, User>, me: nu
 }
 
 /**
- * Orders one section: 내 공간 first, then pinned, then (optionally) unread, then the section's sort.
+ * Orders one section: pinned first, then (optionally) unread, then the section's sort.
  * Manual order keeps unknown channels at the end in recent order.
  */
 export function sortSection(items: Entry[], section: string, prefs: SidebarPrefs): Entry[] {
@@ -112,7 +112,6 @@ export function sortSection(items: Entry[], section: string, prefs: SidebarPrefs
   };
   const base = mode === "name" ? byName : mode === "manual" ? byManual : byRecent;
   const rank = (e: Entry) => {
-    if (e.ch.type === "synobot") return 0;
     if (e.unavailable) return 4;
     if (prefs.pinnedTop.includes(e.ch.channel_id)) return 1;
     if (prefs.unreadFirst && hasUnread(e.ch)) return 2;

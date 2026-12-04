@@ -368,7 +368,7 @@ export function Manage() {
             const i = indexOffset + vi;
             const id = e.ch.channel_id;
             const pinned = prefs.pinnedTop.includes(id);
-            const fixed = e.ch.type === "synobot";
+            const mySpace = e.ch.type === "synobot"; // 내 공간 cannot be hidden
             return (
               <li
                 key={id}
@@ -382,19 +382,19 @@ export function Manage() {
                   drag != null && dropAt === list.length && i === list.length - 1 && "after:absolute after:left-1 after:right-1 after:-bottom-[1.5px] after:h-[3px] after:rounded after:bg-[var(--accent)] after:content-['']",
                 )}
               >
-                <span className={clsx("w-4 text-[var(--fg-muted)] touch-none", canDrag && !fixed ? "cursor-grab active:cursor-grabbing" : "opacity-25")} title={canDrag && !fixed ? "끌어서 순서 변경" : undefined} onPointerDown={(ev) => { if (!canDrag || fixed) return; ev.preventDefault(); startDrag(ev, id, sec, manualPossible ? list : visible, e.label); }}>
+                <span className={clsx("w-4 text-[var(--fg-muted)] touch-none", canDrag ? "cursor-grab active:cursor-grabbing" : "opacity-25")} title={canDrag ? "끌어서 순서 변경" : undefined} onPointerDown={(ev) => { if (!canDrag) return; ev.preventDefault(); startDrag(ev, id, sec, manualPossible ? list : visible, e.label); }}>
                   <GripVertical className="w-4 h-4" />
                 </span>
                 <span className="flex w-5 shrink-0 items-center justify-center text-[var(--fg-muted)]"><ChannelIcon ch={e.ch} me={me} dm="avatar" /></span>
-                <span className="flex-1 truncate">{e.label}{fixed && <span className="ml-1 text-[11px] text-[var(--fg-muted)]">(항상 맨 위)</span>}{e.unavailable && <span className="ml-1 text-[11px] text-[var(--fg-muted)]">(비활성/삭제된 사용자)</span>}</span>
-                {manualPossible && !fixed && (
+                <span className="flex-1 truncate">{e.label}{e.unavailable && <span className="ml-1 text-[11px] text-[var(--fg-muted)]">(비활성/삭제된 사용자)</span>}</span>
+                {manualPossible && (
                   <span className="flex">
                     <IconButton size="sm" label="위로" disabled={i === 0} onClick={() => reorder(sec, list, id, Math.max(0, i - 1))}><ArrowUp /></IconButton>
                     <IconButton size="sm" label="아래로" disabled={i === list.length - 1} onClick={() => reorder(sec, list, id, Math.min(list.length - 1, i + 1))}><ArrowDown /></IconButton>
                   </span>
                 )}
-                {!fixed && <IconButton size="sm" label={pinned ? "맨 위 고정 해제" : "맨 위에 고정"} active={pinned} onClick={() => togglePinnedTop(id)}>{pinned ? <PinOff /> : <Pin />}</IconButton>}
-                {!fixed && (
+                <IconButton size="sm" label={pinned ? "맨 위 고정 해제" : "맨 위에 고정"} active={pinned} onClick={() => togglePinnedTop(id)}>{pinned ? <PinOff /> : <Pin />}</IconButton>
+                {!mySpace && (
                   <IconButton size="sm" label="숨기기" active={hideMenu?.ch.channel_id === id} onMouseDown={(ev) => ev.stopPropagation()} onClick={(ev) => setHideMenu((m) => (m?.ch.channel_id === id ? null : { ch: e.ch, anchor: ev.currentTarget }))}><EyeOff /></IconButton>
                 )}
               </li>

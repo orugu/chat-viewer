@@ -22,6 +22,7 @@ const CHANNELS = [
   ch(4, "공지", "public"),
   ch(5, "", "anonymous", { members: [1, 2], unread: 1 }),
   ch(6, "", "anonymous", { members: [1, 3] }),
+  ch(7, "", "synobot", { members: [1] }), // 내 공간
 ];
 
 const USERS = [
